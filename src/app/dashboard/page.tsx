@@ -1,12 +1,14 @@
 "use client";
+
 import React, { useState } from "react";
 import Header from "@/components/Header";
 import StatCard from "@/components/StatCard";
 import { Course } from "@/types/course"; // Import central type
-import CourseCard from "@/components/CourseCard";
+
 export default function DashboardPage() {
   const [xp, setXp] = useState<number>(0);
   const [hours, setHours] = useState<number>(12);
+
   // Initialize state with a strictly typed array of Course objects
   const [courses, setCourses] = useState<Course[]>([
     {
@@ -38,12 +40,35 @@ export default function DashboardPage() {
       status: "Not Started",
     },
   ]);
+
+  const [newTitle, setNewTitle] = useState<string>("");
+  const [newDifficulty, setNewDifficulty] = useState<string>("Beginner");
+
   const handleStudySprint = (): void => {
     setXp(xp + 15);
     setHours(hours + 1);
   };
 
-  // Remainder of component inside next step...
+  // NEW (Step 4): Array push logic via Immutability Spread operator
+  const handleAddCourse = (): void => {
+    if (newTitle.trim() === "") return; // Validation Guard
+
+    const newCourseItem: Course = {
+      id: Date.now().toString(), // Safe unique key identifier
+      title: newTitle,
+      difficulty: newDifficulty as "Beginner" | "Intermediate" | "Advanced",
+      duration: "3 Hours", // Fixed learning module duration placeholder
+      status: "Not Started",
+    };
+
+    // React State Immutable Update Pattern
+    setCourses([...courses, newCourseItem]);
+
+    // Reset Two-Way Binding Forms back to blank placeholders
+    setNewTitle("");
+    setNewDifficulty("Beginner");
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <Header />
@@ -63,23 +88,95 @@ export default function DashboardPage() {
             themeColor="bg-amber-50"
           />
         </div>
-        {/* NEW: Bootcamp Curriculum List Block */}
+
+        {/* Interactive Module Creator Form Panel */}
+        <form
+          onSubmit={(e) => e.preventDefault()}
+          className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm mb-8 flex flex-col md:flex-row items-end gap-4"
+        >
+          <div className="flex-1 w-full">
+            <label className="block text-xs font-black text-gray-400 uppercase tracking-wider mb-2">
+              New Module Title
+            </label>
+            <input
+              type="text"
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="e.g., Lesson 5: Controlled Forms"
+              className="w-full bg-slate-50 border border-gray-100 rounded-xl px-4 py-3 text-sm text-gray-800 focus:outline-none focus:border-indigo-500 font-medium"
+            />
+          </div>
+
+          <div className="w-full md:w-48">
+            <label className="block text-xs font-black text-gray-400 uppercase tracking-wider mb-2">
+              Difficulty
+            </label>
+            <select
+              value={newDifficulty}
+              onChange={(e) => setNewDifficulty(e.target.value)}
+              className="w-full bg-slate-50 border border-gray-100 rounded-xl px-4 py-3 text-sm text-gray-800 focus:outline-none focus:border-indigo-500 font-semibold"
+            >
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+          </div>
+
+          {/* NEW (Step 4): Attached handleAddCourse handler to onClick */}
+          <button
+            type="button"
+            onClick={handleAddCourse}
+            className="w-full md:w-auto rounded-xl bg-gray-900 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-gray-800 transition active:scale-95 duration-150 whitespace-nowrap h-[46px]"
+          >
+            Add Module +
+          </button>
+        </form>
+
+        {/* Bootcamp Curriculum List Block */}
         <div className="mb-8">
           <h3 className="text-xl font-black text-gray-800 tracking-tight mb-4">
             Your Training Curriculum ({courses.length} Modules)
           </h3>
           <div className="space-y-3">
-            {/* Loop begins here */}
             {courses.map((course) => (
-              <CourseCard key={course.id} course={course} />
+              <div
+                key={course.id}
+                className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-indigo-100 transition duration-150"
+              >
+                <div>
+                  <h4 className="font-bold text-gray-800 text-base">
+                    {course.title}
+                  </h4>
+                  <div className="flex items-center gap-3 mt-1.5">
+                    <span className="text-xs font-semibold text-gray-400 bg-gray-50 px-2 py-0.5 rounded-md">
+                      {course.duration}
+                    </span>
+                    <span className="text-xs font-semibold text-indigo-500 bg-indigo-50 px-2 py-0.5 rounded-md">
+                      {course.difficulty}
+                    </span>
+                  </div>
+                </div>
+                <span
+                  className={`text-xs font-black px-3 py-1.5 rounded-full text-center max-w-[120px] ${
+                    course.status === "Completed"
+                      ? "bg-emerald-50 text-emerald-600"
+                      : course.status === "In Progress"
+                        ? "bg-amber-50 text-amber-600"
+                        : "bg-gray-100 text-gray-500"
+                  }`}
+                >
+                  {course.status}
+                </span>
+              </div>
             ))}
           </div>
         </div>
+
         {/* Bottom Action Sprint Control Panel */}
         <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm text-center">
           <div className="text-3xl mb-2 animate-bounce">⚡ </div>
           <h3 className="text-lg font-bold text-gray-800 mb-1">
-            Ready for your next code sprint?{" "}
+            Ready for your next code sprint?
           </h3>
           <p className="text-sm text-gray-400 mb-4 max-w-xs mx-auto">
             Simulate completing a 1-hour coding sprint to increase your training
