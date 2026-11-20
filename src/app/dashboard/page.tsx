@@ -3,13 +3,14 @@
 import React, { useState } from "react";
 import Header from "@/components/Header";
 import StatCard from "@/components/StatCard";
+import CourseForm from "@/components/CourseForm"; // Imported isolated form child
 import { Course } from "@/types/course"; // Import central type
 
 export default function DashboardPage() {
   const [xp, setXp] = useState<number>(0);
   const [hours, setHours] = useState<number>(12);
 
-  // Initialize state with a strictly typed array of Course objects
+  // Initialize master state with a strictly typed array of Course objects
   const [courses, setCourses] = useState<Course[]>([
     {
       id: "1",
@@ -41,32 +42,26 @@ export default function DashboardPage() {
     },
   ]);
 
-  const [newTitle, setNewTitle] = useState<string>("");
-  const [newDifficulty, setNewDifficulty] = useState<string>("Beginner");
-
   const handleStudySprint = (): void => {
     setXp(xp + 15);
     setHours(hours + 1);
   };
 
-  // NEW (Step 4): Array push logic via Immutability Spread operator
-  const handleAddCourse = (): void => {
-    if (newTitle.trim() === "") return; // Validation Guard
-
+  // Reverse Callback Execution Handler passed down to receive data from child
+  const handleAddCourse = (title: string, difficulty: string): void => {
     const newCourseItem: Course = {
-      id: Date.now().toString(), // Safe unique key identifier
-      title: newTitle,
-      difficulty: newDifficulty as "Beginner" | "Intermediate" | "Advanced",
-      duration: "3 Hours", // Fixed learning module duration placeholder
+      id: Date.now().toString(),
+      title: title,
+      difficulty: difficulty as "Beginner" | "Intermediate" | "Advanced",
+      duration: "3 Hours",
       status: "Not Started",
     };
-
-    // React State Immutable Update Pattern
     setCourses([...courses, newCourseItem]);
+  };
 
-    // Reset Two-Way Binding Forms back to blank placeholders
-    setNewTitle("");
-    setNewDifficulty("Beginner");
+  // Immutable deletion logic handler targeting specific element IDs via .filter
+  const handleDeleteCourse = (targetId: string): void => {
+    setCourses(courses.filter((course) => course.id !== targetId));
   };
 
   return (
@@ -89,48 +84,8 @@ export default function DashboardPage() {
           />
         </div>
 
-        {/* Interactive Module Creator Form Panel */}
-        <form
-          onSubmit={(e) => e.preventDefault()}
-          className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm mb-8 flex flex-col md:flex-row items-end gap-4"
-        >
-          <div className="flex-1 w-full">
-            <label className="block text-xs font-black text-gray-400 uppercase tracking-wider mb-2">
-              New Module Title
-            </label>
-            <input
-              type="text"
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="e.g., Lesson 5: Controlled Forms"
-              className="w-full bg-slate-50 border border-gray-100 rounded-xl px-4 py-3 text-sm text-gray-800 focus:outline-none focus:border-indigo-500 font-medium"
-            />
-          </div>
-
-          <div className="w-full md:w-48">
-            <label className="block text-xs font-black text-gray-400 uppercase tracking-wider mb-2">
-              Difficulty
-            </label>
-            <select
-              value={newDifficulty}
-              onChange={(e) => setNewDifficulty(e.target.value)}
-              className="w-full bg-slate-50 border border-gray-100 rounded-xl px-4 py-3 text-sm text-gray-800 focus:outline-none focus:border-indigo-500 font-semibold"
-            >
-              <option value="Beginner">Beginner</option>
-              <option value="Intermediate">Intermediate</option>
-              <option value="Advanced">Advanced</option>
-            </select>
-          </div>
-
-          {/* NEW (Step 4): Attached handleAddCourse handler to onClick */}
-          <button
-            type="button"
-            onClick={handleAddCourse}
-            className="w-full md:w-auto rounded-xl bg-gray-900 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-gray-800 transition active:scale-95 duration-150 whitespace-nowrap h-[46px]"
-          >
-            Add Module +
-          </button>
-        </form>
+        {/* FIXED (Step 4): Render Child Form and bind the state lift execution hook */}
+        <CourseForm onAddCourse={handleAddCourse} />
 
         {/* Bootcamp Curriculum List Block */}
         <div className="mb-8">
@@ -156,17 +111,28 @@ export default function DashboardPage() {
                     </span>
                   </div>
                 </div>
-                <span
-                  className={`text-xs font-black px-3 py-1.5 rounded-full text-center max-w-[120px] ${
-                    course.status === "Completed"
-                      ? "bg-emerald-50 text-emerald-600"
-                      : course.status === "In Progress"
-                        ? "bg-amber-50 text-amber-600"
-                        : "bg-gray-100 text-gray-500"
-                  }`}
-                >
-                  {course.status}
-                </span>
+
+                <div className="flex items-center gap-4">
+                  <span
+                    className={`text-xs font-black px-3 py-1.5 rounded-full text-center max-w-[120px] ${
+                      course.status === "Completed"
+                        ? "bg-emerald-50 text-emerald-600"
+                        : course.status === "In Progress"
+                          ? "bg-amber-50 text-amber-600"
+                          : "bg-gray-100 text-gray-500"
+                    }`}
+                  >
+                    {course.status}
+                  </span>
+
+                  {/* FIXED (Step 4): Trigger parent state deletion hook on mouse click click */}
+                  <button
+                    onClick={() => handleDeleteCourse(course.id)}
+                    className="text-xs font-bold text-gray-300 hover:text-red-500 transition duration-150 cursor-pointer px-2 py-1"
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
             ))}
           </div>
