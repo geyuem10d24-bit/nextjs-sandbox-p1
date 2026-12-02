@@ -3,14 +3,14 @@
 import React, { useState } from "react";
 import Header from "@/components/Header";
 import StatCard from "@/components/StatCard";
-import CourseForm from "@/components/CourseForm"; // Imported isolated form child
-import { Course } from "@/types/course"; // Import central type
+import CourseForm from "@/components/CourseForm";
+import { Course } from "@/types/course";
+import SearchForm from "@/components/SearchForm";
 
 export default function DashboardPage() {
   const [xp, setXp] = useState<number>(0);
   const [hours, setHours] = useState<number>(12);
 
-  // Initialize master state with a strictly typed array of Course objects
   const [courses, setCourses] = useState<Course[]>([
     {
       id: "1",
@@ -42,12 +42,14 @@ export default function DashboardPage() {
     },
   ]);
 
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [activeTab, setActiveTab] = useState<string>("All"); // Options: "All" | "Completed" | "In Progress" | "Not Started"
+
   const handleStudySprint = (): void => {
     setXp(xp + 15);
     setHours(hours + 1);
   };
 
-  // Reverse Callback Execution Handler passed down to receive data from child
   const handleAddCourse = (title: string, difficulty: string): void => {
     const newCourseItem: Course = {
       id: Date.now().toString(),
@@ -59,14 +61,23 @@ export default function DashboardPage() {
     setCourses([...courses, newCourseItem]);
   };
 
-  // Immutable deletion logic handler targeting specific element IDs via .filter
   const handleDeleteCourse = (targetId: string): void => {
     setCourses(courses.filter((course) => course.id !== targetId));
   };
 
+  // Derived State: Computed in real-time on every input or tab state change
+  const filteredCourses = courses.filter((course) => {
+    const matchesSearch = course.title
+      .toLowerCase()
+      .includes(searchQuery.toLowerCase());
+    const matchesTab = activeTab === "All" || course.status === activeTab;
+    return matchesSearch && matchesTab;
+  });
+
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <Header />
+
       <main className="flex-1 max-w-4xl w-full mx-auto p-6 md:p-8">
         {/* Top Analytical StatCards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
@@ -84,16 +95,28 @@ export default function DashboardPage() {
           />
         </div>
 
-        {/* FIXED (Step 4): Render Child Form and bind the state lift execution hook */}
+        {/* Module Creator Component */}
         <CourseForm onAddCourse={handleAddCourse} />
 
-        {/* Bootcamp Curriculum List Block */}
+        {/* ======================================================== */}
+        {/* 🚀 LESSON 7 NEW FEATURE: LIVE SEARCH & TAB FILTERS PANEL */}
+        {/* ======================================================== */}
+        <SearchForm
+          searchQuery={searchQuery}
+          activeTab={activeTab}
+          onInputChange={setSearchQuery}
+          onActiveTabChange={setActiveTab}
+        />
+
+        {/* Dynamic Curriculum List Block */}
         <div className="mb-8">
           <h3 className="text-xl font-black text-gray-800 tracking-tight mb-4">
-            Your Training Curriculum ({courses.length} Modules)
+            Your Training Curriculum ({filteredCourses.length} Match)
           </h3>
+
           <div className="space-y-3">
-            {courses.map((course) => (
+            {/* SWITCHED: We now map over 'filteredCourses' instead of 'courses' */}
+            {filteredCourses.map((course) => (
               <div
                 key={course.id}
                 className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-indigo-100 transition duration-150"
@@ -125,7 +148,6 @@ export default function DashboardPage() {
                     {course.status}
                   </span>
 
-                  {/* FIXED (Step 4): Trigger parent state deletion hook on mouse click click */}
                   <button
                     onClick={() => handleDeleteCourse(course.id)}
                     className="text-xs font-bold text-gray-300 hover:text-red-500 transition duration-150 cursor-pointer px-2 py-1"
@@ -135,6 +157,15 @@ export default function DashboardPage() {
                 </div>
               </div>
             ))}
+
+            {/* Conditional Empty State Display Rendering */}
+            {filteredCourses.length === 0 && (
+              <div className="text-center py-12 bg-white rounded-xl border border-dashed border-gray-200">
+                <p className="text-sm font-semibold text-gray-400">
+                  No training modules match your search criteria. 🗺️
+                </p>
+              </div>
+            )}
           </div>
         </div>
 
