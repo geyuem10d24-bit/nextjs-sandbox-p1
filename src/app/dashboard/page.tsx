@@ -1,49 +1,86 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Header from "@/components/Header";
 import StatCard from "@/components/StatCard";
 import CourseForm from "@/components/CourseForm";
 import { Course } from "@/types/course";
-import SearchForm from "@/components/SearchForm";
 
 export default function DashboardPage() {
+  // 1. Initialize placeholders to guarantee server-client matching safety
   const [xp, setXp] = useState<number>(0);
-  const [hours, setHours] = useState<number>(12);
+  const [hours, setHours] = useState<number>(0);
+  const [courses, setCourses] = useState<Course[]>([]);
 
-  const [courses, setCourses] = useState<Course[]>([
-    {
-      id: "1",
-      title: "Lesson 1: Environment Setup",
-      difficulty: "Beginner",
-      duration: "2 Hours",
-      status: "Completed",
-    },
-    {
-      id: "2",
-      title: "Lesson 2: Routing & Basic State",
-      difficulty: "Beginner",
-      duration: "3 Hours",
-      status: "Completed",
-    },
-    {
-      id: "3",
-      title: "Lesson 3: Component Architecture",
-      difficulty: "Beginner",
-      duration: "3 Hours",
-      status: "In Progress",
-    },
-    {
-      id: "4",
-      title: "Lesson 4: Dynamic List Rendering",
-      difficulty: "Intermediate",
-      duration: "4 Hours",
-      status: "Not Started",
-    },
-  ]);
+  // 🚀 FIXED: Added an initialization safety lock state to prevent effect cascading collisions
+  const [isInitialized, setIsInitialized] = useState<boolean>(false);
 
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [activeTab, setActiveTab] = useState<string>("All"); // Options: "All" | "Completed" | "In Progress" | "Not Started"
+  const [activeTab, setActiveTab] = useState<string>("All");
+
+  // =============================================================
+  // 🚀 EFFECT 1: HYDRATE MASTER STATE FROM LOCALSTORAGE ON MOUNT
+  // =============================================================
+  useEffect(() => {
+    const savedXp = localStorage.getItem("devtracker_xp");
+    const savedHours = localStorage.getItem("devtracker_hours");
+    const savedCourses = localStorage.getItem("devtracker_courses");
+
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (savedXp) setXp(Number(savedXp));
+    if (savedHours) setHours(Number(savedHours));
+
+    if (savedCourses) {
+      setCourses(JSON.parse(savedCourses));
+    } else {
+      // Initial curriculum seed deployment if storage is completely raw
+      setCourses([
+        {
+          id: "1",
+          title: "Lesson 1: Environment Setup",
+          difficulty: "Beginner",
+          duration: "2 Hours",
+          status: "Completed",
+        },
+        {
+          id: "2",
+          title: "Lesson 2: Routing & Basic State",
+          difficulty: "Beginner",
+          duration: "3 Hours",
+          status: "Completed",
+        },
+        {
+          id: "3",
+          title: "Lesson 3: Component Architecture",
+          difficulty: "Beginner",
+          duration: "3 Hours",
+          status: "In Progress",
+        },
+        {
+          id: "4",
+          title: "Lesson 4: Dynamic List Rendering",
+          difficulty: "Intermediate",
+          duration: "4 Hours",
+          status: "Not Started",
+        },
+      ]);
+    }
+
+    // Open the lock after initial data hydration completes successfully
+    setIsInitialized(true);
+  }, []);
+
+  // =============================================================
+  // 🚀 EFFECT 2: AUTOMATICALLY RECORD STATE MODIFICATIONS INTO STORAGE
+  // =============================================================
+  useEffect(() => {
+    //  加上安全双保险：如果锁没开，或者课程数组是空的，绝对不往磁盘乱写数据！
+    if (!isInitialized || courses.length === 0) return;
+
+    localStorage.setItem("devtracker_xp", xp.toString());
+    localStorage.setItem("devtracker_hours", hours.toString());
+    localStorage.setItem("devtracker_courses", JSON.stringify(courses));
+  }, [xp, hours, courses, isInitialized]); // Watch state changes along with the safety identifier
 
   const handleStudySprint = (): void => {
     setXp(xp + 15);
@@ -65,7 +102,7 @@ export default function DashboardPage() {
     setCourses(courses.filter((course) => course.id !== targetId));
   };
 
-  // Derived State: Computed in real-time on every input or tab state change
+  // Derived State for data filtering computations
   const filteredCourses = courses.filter((course) => {
     const matchesSearch = course.title
       .toLowerCase()
@@ -98,15 +135,36 @@ export default function DashboardPage() {
         {/* Module Creator Component */}
         <CourseForm onAddCourse={handleAddCourse} />
 
-        {/* ======================================================== */}
-        {/* 🚀 LESSON 7 NEW FEATURE: LIVE SEARCH & TAB FILTERS PANEL */}
-        {/* ======================================================== */}
-        <SearchForm
-          searchQuery={searchQuery}
-          activeTab={activeTab}
-          onInputChange={setSearchQuery}
-          onActiveTabChange={setActiveTab}
-        />
+        {/* Live Search & Tab Filters Panel */}
+        <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm mb-6">
+          <div className="mb-4">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="🔍 Search modules by title..."
+              className="w-full bg-slate-50 border border-gray-100 rounded-xl px-4 py-3 text-sm text-gray-800 focus:outline-none focus:border-indigo-500 font-medium"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-2 border-t border-gray-50 pt-4">
+            {["All", "Completed", "In Progress", "Not Started"].map(
+              (tabName) => (
+                <button
+                  key={tabName}
+                  onClick={() => setActiveTab(tabName)}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition duration-150 cursor-pointer ${
+                    activeTab === tabName
+                      ? "bg-indigo-600 text-white shadow-sm"
+                      : "bg-slate-50 text-gray-400 hover:bg-slate-100"
+                  }`}
+                >
+                  {tabName}
+                </button>
+              ),
+            )}
+          </div>
+        </div>
 
         {/* Dynamic Curriculum List Block */}
         <div className="mb-8">
@@ -115,7 +173,6 @@ export default function DashboardPage() {
           </h3>
 
           <div className="space-y-3">
-            {/* SWITCHED: We now map over 'filteredCourses' instead of 'courses' */}
             {filteredCourses.map((course) => (
               <div
                 key={course.id}
@@ -158,7 +215,6 @@ export default function DashboardPage() {
               </div>
             ))}
 
-            {/* Conditional Empty State Display Rendering */}
             {filteredCourses.length === 0 && (
               <div className="text-center py-12 bg-white rounded-xl border border-dashed border-gray-200">
                 <p className="text-sm font-semibold text-gray-400">
